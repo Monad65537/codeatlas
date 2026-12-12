@@ -1,0 +1,42 @@
+name: CI
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ["3.12", "3.13", "3.14"]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install -e ".[dev]"
+      - run: python -m pip check
+      - run: python -m pytest -q
+      - run: python -m ruff check .
+      - run: python -m ruff format --check .
+      - run: python -m pip wheel --no-deps --wheel-dir dist .
+      - name: Check installed wheel
+        shell: bash
+        run: |
+          python -m venv "$RUNNER_TEMP/smoke"
+          if [[ "$RUNNER_OS" == "Windows" ]]; then
+            python="$RUNNER_TEMP/smoke/Scripts/python.exe"
+            cli="$RUNNER_TEMP/smoke/Scripts/codeatlas.exe"
+          else
+            python="$RUNNER_TEMP/smoke/bin/python"
+            cli="$RUNNER_TEMP/smoke/bin/codeatlas"
+          fi
+          "$python" -m pip install --no-index --no-deps dist/*.whl
+          "$python" -m pip check
+          "$cli" --version
+          "$python" -P -m codeatlas --version
+          "$cli" analyze examples/sample_project --output "$RUNNER_TEMP/reports"

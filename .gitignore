@@ -1,0 +1,15 @@
+/.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+build/
+dist/
+/reports/
+/.coverage
+/AUDIT_REPORT.md
+/REMEDIATION_REPORT.md
+/RELEASE_VERIFICATION.md
